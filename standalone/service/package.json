@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "babel . --out-dir transpiled --copy-files && node build-service.js"
+    "build": "babel . --out-dir transpiled --copy-files --delete-dir-on-start && node build-service.js"
   },
   "keywords": [],
   "author": "",

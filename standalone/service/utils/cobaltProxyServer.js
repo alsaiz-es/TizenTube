@@ -8,6 +8,7 @@ const net = require('net');
 const tls = require('tls');
 const forge = require('node-forge');
 const url = require('url');
+const userScript = require('./userScript.js');
 
 const proxyPort = 8101;
 
@@ -95,6 +96,19 @@ function startServer() {
         tlsServer.on('secureConnection', clientTlsSocket => {
             const httpServer = http.createServer(
                 (request, response) => {
+                    const requestPath = request.url.split('?')[0];
+
+                    // Serve the embedded userscript locally instead of loading it from a CDN.
+                    if (requestPath === '/__myowntube/userScript.js') {
+                        response.writeHead(200, {
+                            'content-type': 'application/javascript; charset=utf-8',
+                            'cache-control': 'no-store',
+                            'content-length': Buffer.byteLength(userScript, 'utf8')
+                        });
+                        response.end(userScript);
+                        return;
+                    }
+
                     const isTvPath =
                         request.url === '/tv' ||
                         request.url.startsWith('/tv?');
@@ -132,9 +146,9 @@ function startServer() {
                             "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'",
                             'img-src * https://dearrow-thumb.ajay.app data: blob:',
                             'media-src * data: blob:',
-                            "script-src * https://cdn.jsdelivr.net https://sponsor.ajay.app data: blob: 'unsafe-inline' 'unsafe-eval'",
+                            "script-src * https://sponsor.ajay.app data: blob: 'unsafe-inline' 'unsafe-eval'",
                             "style-src * data: blob: 'unsafe-inline'",
-                            'connect-src * https://cdn.jsdelivr.net https://sponsor.ajay.app https://dearrow-thumb.ajay.app',
+                            'connect-src * https://sponsor.ajay.app https://dearrow-thumb.ajay.app',
                             'font-src * data:'
                         ].join('; ');
 
@@ -155,7 +169,7 @@ function startServer() {
                                 ''
                             );
 
-                            body = body.replace('</body>', `<script src="https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js?ver=${Date.now()}"></script></body>`);
+                            body = body.replace('</body>', `<script src="/__myowntube/userScript.js"></script></body>`);
 
                             headers['content-length'] = Buffer.byteLength(body, 'utf8');
                             headers['connection'] = 'close';
